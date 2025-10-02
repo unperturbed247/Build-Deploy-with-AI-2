@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Todo App with Login</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      background: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      width: 500px;
+      text-align: center;
+    }
+
+    h2 { margin-bottom: 20px; }
+
+    input, button {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+      margin-bottom: 10px;
+      width: 90%;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .login-btn {
+      background: #2ecc71;
+      color: white;
+      border: none;
+    }
+
+    .login-btn:hover {
+      background: #27ae60;
+    }
+
+    .filter-buttons {
+      margin-bottom: 20px;
+    }
+
+    .filter-buttons button {
+      border: none;
+      padding: 8px 14px;
+      margin: 0 5px;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #e74c3c;
+      color: white;
+    }
+
+    .filter-buttons button:hover {
+      background: #c0392b;
+    }
+
+    .add-btn {
+      background: #2ecc71;
+      color: white;
+      border: none;
+    }
+
+    .add-btn:hover { background: #27ae60; }
+
+    ul { list-style: none; padding: 0; margin-top: 20px; text-align: left; }
+
+    li {
+      background: #ecf9ec;
+      margin-bottom: 10px;
+      padding: 10px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    li.completed span {
+      text-decoration: line-through;
+      color: #777;
+    }
+
+    .task-left { display: flex; align-items: center; gap: 10px; }
+
+    .task-actions button {
+      border: none;
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-left: 5px;
+      color: white;
+    }
+
+    .edit-btn { background: #f39c12; }
+    .edit-btn:hover { background: #e67e22; }
+    .delete-btn { background: #e74c3c; }
+    .delete-btn:hover { background: #c0392b; }
+  </style>
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <div class="container" id="loginContainer">
+    <h2>Login</h2>
+    <input type="text" id="nameInput" placeholder="Enter your name">
+    <input type="email" id="emailInput" placeholder="Enter your email">
+    <button class="login-btn" onclick="login()">Login</button>
+  </div>
+
+  <!-- TODO APP (hidden at first) -->
+  <div class="container" id="todoContainer" style="display: none;">
+    <div class="filter-buttons">
+      <button onclick="filterTasks('all')">All</button>
+      <button onclick="filterTasks('completed')">Completed</button>
+      <button onclick="filterTasks('incomplete')">Incomplete</button>
+    </div>
+
+    <h2 id="greeting">Welcome!</h2>
+
+    <div class="task-input">
+      <input type="text" id="taskInput" placeholder="Add a new task...">
+      <input type="datetime-local" id="dueDate">
+      <button class="add-btn" onclick="addTask()">Add Task</button>
+    </div>
+
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+    const loginContainer = document.getElementById('loginContainer');
+    const todoContainer = document.getElementById('todoContainer');
+    const greeting = document.getElementById('greeting');
+    const taskInput = document.getElementById('taskInput');
+    const dueDate = document.getElementById('dueDate');
+    const taskList = document.getElementById('taskList');
+
+    let tasks = [];
+
+    function login() {
+      const name = document.getElementById('nameInput').value.trim();
+      const email = document.getElementById('emailInput').value.trim();
+
+      if (!name || !email) {
+        alert("Please enter both name and email.");
+        return;
+      }
+
+      greeting.textContent = `Welcome, ${name} (${email})`;
+      loginContainer.style.display = "none";
+      todoContainer.style.display = "block";
+    }
+
+    function addTask() {
+      const text = taskInput.value.trim();
+      const date = dueDate.value;
+
+      if (!text) return;
+
+      const task = {
+        id: Date.now(),
+        text,
+        date,
+        completed: false
+      };
+
+      tasks.push(task);
+      renderTasks();
+      taskInput.value = "";
+      dueDate.value = "";
+    }
+
+    function toggleTask(id) {
+      tasks = tasks.map(t =>
+        t.id === id ? { ...t, completed: !t.completed } : t
+      );
+      renderTasks();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      renderTasks();
+    }
+
+    function editTask(id) {
+      const task = tasks.find(t => t.id === id);
+      if (task) {
+        const newText = prompt("Edit task:", task.text);
+        if (newText !== null && newText.trim() !== "") {
+          task.text = newText.trim();
+          renderTasks();
+        }
+      }
+    }
+
+    function filterTasks(filter) {
+      renderTasks(filter);
+    }
+
+    function renderTasks(filter = "all") {
+      taskList.innerHTML = "";
+      let filtered = tasks;
+
+      if (filter === "completed") {
+        filtered = tasks.filter(t => t.completed);
+      } else if (filter === "incomplete") {
+        filtered = tasks.filter(t => !t.completed);
+      }
+
+      filtered.forEach(task => {
+        const li = document.createElement('li');
+        if (task.completed) li.classList.add('completed');
+
+        const left = document.createElement('div');
+        left.classList.add('task-left');
+
+        const checkbox = document.createElement('input');
+        checkbox.type = "checkbox";
+        checkbox.checked = task.completed;
+        checkbox.addEventListener('change', () => toggleTask(task.id));
+
+        const span = document.createElement('span');
+        span.textContent = task.date
+          ? `${task.text} - ${task.date}`
+          : task.text;
+
+        left.appendChild(checkbox);
+        left.appendChild(span);
+
+        const actions = document.createElement('div');
+        actions.classList.add('task-actions');
+
+        const editBtn = document.createElement('button');
+        editBtn.textContent = "Edit";
+        editBtn.className = "edit-btn";
+        editBtn.addEventListener('click', () => editTask(task.id));
+
+        const delBtn = document.createElement('button');
+        delBtn.textContent = "Delete";
+        delBtn.className = "delete-btn";
+        delBtn.addEventListener('click', () => deleteTask(task.id));
+
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+
+        li.appendChild(left);
+        li.appendChild(actions);
+        taskList.appendChild(li);
+      });
+    }
+  </script>
+</body>
+</html>
